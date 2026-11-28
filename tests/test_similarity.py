@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from src.similarity import most_similar_items
+from src.evaluation import most_similar_items
 
 # Four items on a simple 2D embedding grid: B and C are both distance 1 from A,
 # D is far away.

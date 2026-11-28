@@ -2,7 +2,7 @@
 import torch
 
 from src.config import load_config
-from src.seed import resolve_device, set_seed
+from src.model import resolve_device, set_seed
 
 
 def test_default_config_loads_and_overrides_merge():

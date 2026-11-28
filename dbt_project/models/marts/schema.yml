@@ -52,7 +52,7 @@ models:
       aggregates and the temporal train/val/test label. Every aggregate uses
       only strictly EARLIER reviews, so it is safe to use as ML input; unlike
       dim_users / dim_products, which aggregate over all time and would leak.
-      Matches src/features/ and src/split.py (see tests/test_dbt_asof_sql.py).
+      Matches src/features.py and src/data.py (see tests/test_dbt_asof_sql.py).
     columns:
       - name: split
         tests:

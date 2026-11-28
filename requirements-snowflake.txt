@@ -1,2 +1,3 @@
--r requirements.txt
+# Only for scripts/load_reviews_to_snowflake.py (one-off upload of the raw CSVs).
+pandas
 snowflake-connector-python[pandas]

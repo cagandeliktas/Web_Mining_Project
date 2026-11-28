@@ -4,12 +4,19 @@ import pandas as pd
 import pytest
 
 from src.baselines import BiasBaseline, GlobalMean, ItemKNN, ItemMean, UserMean, asof_additive
-from src.evaluate import history_bucket_masks, rating_report
-from src.features.item import build_item_static
+from src.data import temporal_split
+from src.evaluation import (
+    CatalogSnapshots,
+    evaluate_ranking,
+    history_bucket_masks,
+    item_frame_at,
+    rank_of_target,
+    ranking_metrics,
+    rating_report,
+)
+from src.features import build_item_static
+from src.model import train_model
 from src.pipeline import build_features
-from src.ranking import CatalogSnapshots, evaluate_ranking, item_frame_at, rank_of_target, ranking_metrics
-from src.split import temporal_split
-from src.train import train_model
 from tests.synthetic import make_interactions, make_product_info, small_cfg
 
 
@@ -136,7 +143,7 @@ def test_evaluate_ranking_returns_sane_metrics_for_every_method(trained):
 
 
 def test_catalog_embeddings_cover_every_item_and_match_the_tower(trained):
-    from src.ranking import catalog_embeddings
+    from src.evaluation import catalog_embeddings
 
     cfg, fs, inter, model = trained
     ids, emb = catalog_embeddings(fs, inter, build_item_static(make_product_info()), model, cfg.features.item_shrinkage)
@@ -147,7 +154,7 @@ def test_catalog_embeddings_cover_every_item_and_match_the_tower(trained):
 def test_run_benchmark_and_write_results_end_to_end(trained, tmp_path):
     import json
 
-    from src.benchmark import run_benchmark, write_results
+    from src.evaluation import run_benchmark, write_results
 
     cfg, fs, _inter, model = trained
     csv = tmp_path / "product_info.csv"

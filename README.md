@@ -18,6 +18,46 @@ y_hat = mu + b_user + b_item + <tower_user(x_user), tower_item(x_item)>
 
 Everything is in `src/` (unit-tested in CI); `notebooks/two_tower_pytorch.ipynb` only *calls* it.
 
+## Where is what
+
+`src/` has one file per pipeline step. Each merged file opens with a table of contents.
+
+| I'm looking for... | File | Key functions / classes |
+|---|---|---|
+| Loading + cleaning the raw reviews | `src/data.py` | `load_interactions`, `clean_reviews` |
+| The train / val / test split by date | `src/data.py` | `temporal_split`, `assert_no_leakage` |
+| User, item and text features ("as-of", leak-free) | `src/features.py` | `build_user_asof`, `build_item_asof`, `build_item_static`, `fit_text_model` |
+| Scaling, imputation, one-hot, id vocabularies (fit on train) | `src/features.py` | `TabularTransformer`, `IdVocab` |
+| Running all of that in the safe order, cached | `src/pipeline.py` | `build_features`, `load_or_build_features`, `FeatureSet` |
+| **The PyTorch model (architecture)** | `src/model.py` | `TwoTower`, `_mlp` |
+| Training loop | `src/model.py` | `train_model` (AdamW, early stopping on val) |
+| **Predictions on val / test** | `src/model.py` -> `src/evaluation.py` | `predict`, called by `run_benchmark` / `rating_predictions` |
+| Baselines the model must beat | `src/baselines.py` | `GlobalMean`, `BiasBaseline`, `ItemKNN`, `asof_additive`, ... |
+| Metrics, ranking, significance tests | `src/evaluation.py` | `rating_report`, `evaluate_ranking`, `compare_methods` |
+| Web API | `src/serving/` | `api.py` (FastAPI), `recommender.py`, `bundle.py` |
+| Every setting | `configs/default.yaml` | |
+| Commands you run | `scripts/` | `prepare_data` -> `build_features` -> `train` -> `evaluate` / `compare_methods` -> `export_serving_bundle` |
+
+### Model architecture (`src/model.py`)
+
+```
+ user features (103)                       item features (23)
+ past ratings, text vector,                price, size, brand, flags,
+ skin/eye/hair profile                     past review count + mean rating
+        |                                          |
+ Linear 256 - ReLU - Dropout              Linear 256 - ReLU - Dropout
+ Linear 128 - ReLU - Dropout              Linear 128 - ReLU - Dropout
+ Linear 32                                Linear 32
+        |                                          |
+     u (32-d)  ----------- dot product -----------  v (32-d)
+                               |
+   rating = mu  +  b_user  +  b_item  +  <u, v>
+            |        |          |
+     train mean   learned per-id offsets (0 for ids unseen in train)
+```
+
+Sizes come from `configs/default.yaml` (`model.hidden`, `model.embed_dim`). Trained with MSE loss (`train.loss`, Huber optional).
+
 ## Results
 
 Temporal split by review date (train to 2022-02-01, val to 2022-08-15, test 2022-08-16 to 2023-03-21; 55% of test
@@ -68,14 +108,14 @@ First download the Kaggle dataset (see *Dataset* below) into `sephora_datasets/`
 
 ```bash
 python3.11 -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt          # torch, pandas, scikit-learn, pytest, ...
+pip install -r requirements.txt              # torch, pandas, scikit-learn, fastapi, pytest, ...
 python -m scripts.prepare_data               # clean the raw CSVs + print the split report
 python -m scripts.build_features             # as-of features, cached in data_cache/
 python -m scripts.train                      # trains, early-stops on val, saves runs/latest/model.pt
 python -m scripts.evaluate                   # baselines vs the model on val/test -> runs/latest/results.md
 ```
 
-All hyper-parameters live in `configs/default.yaml`. For the notebook: `pip install -r requirements-notebook.txt`.
+All hyper-parameters live in `configs/default.yaml`.
 
 Dataset:
 
@@ -95,22 +135,17 @@ plain-English table for every file, and a glossary. Every Python file and functi
 plain-English docstring.
 
 ```
-configs/default.yaml        single source of truth for split, features, model, training
-src/data.py                 load + clean reviews (mirrors dbt stg_reviews), one interaction per (user, product)
-src/split.py                temporal split, leakage assertions, cold-start report
-src/features/               as-of aggregation, user / item / text features
-src/transforms.py           fit-on-train scaling, imputation, one-hot, id vocabularies
-src/pipeline.py             FeatureSet + load_or_build_features (cached)
-src/torch_data.py           in-memory torch Dataset
-src/models/two_tower.py     the model
-src/train.py                training loop (AdamW, bias shrinkage, id dropout, val early stopping)
-src/baselines.py            mean / item / user / bias / as-of / item-kNN baselines
-src/evaluate.py, ranking.py rating metrics by history bucket; full-catalog ranking
-src/benchmark.py            run_benchmark: every method on val/test
-src/ab_testing.py           paired tests + user-clustered bootstrap between two predictors
-src/serving/                bundle export, request-time features, Recommender, FastAPI app
-scripts/                    thin CLIs over the above
-notebooks/                  calls src/ only (a test fails if a notebook defines functions)
+configs/default.yaml   single source of truth for split, features, model, training
+src/config.py          loads the YAML
+src/data.py            load + clean reviews (mirrors dbt stg_reviews), temporal split, leakage checks, size parsing
+src/features.py        as-of aggregation, text / user / item features, fit-on-train transforms
+src/pipeline.py        FeatureSet + load_or_build_features (cached)
+src/model.py           TwoTower network, torch Dataset, training loop, predict()
+src/baselines.py       mean / item / user / bias / as-of / item-kNN baselines
+src/evaluation.py      rating metrics, full-catalog ranking, run_benchmark, paired tests, nearest products
+src/serving/           bundle export, request-time features, Recommender, FastAPI app
+scripts/               thin CLIs over the above
+notebooks/             calls src/ only (a test fails if a notebook defines functions)
 ```
 
 Run the tests with `pytest -v`. CI (`.github/workflows/tests.yml`) installs the CPU build of torch and runs the same
@@ -152,7 +187,6 @@ history, one "query" row is appended, and the *same* `build_user_asof` + train-f
 precomputed into a catalog snapshot, so a request is one small MLP pass plus a matrix-vector product (~30 ms).
 
 ```bash
-pip install -r requirements-serving.txt
 python -m scripts.train && python -m scripts.export_serving_bundle    # -> artifacts/serving/ (5 MB)
 uvicorn src.serving.api:app --reload                                  # RECSYS_BUNDLE=<dir> to use another bundle
 ```

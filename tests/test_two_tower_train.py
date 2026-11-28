@@ -3,11 +3,19 @@ import numpy as np
 import pytest
 import torch
 
-from src.models.two_tower import TwoTower, load_model, save_model
+from src.data import temporal_split
+from src.model import (
+    InteractionData,
+    TwoTower,
+    apply_id_dropout,
+    build_model,
+    evaluate_split,
+    load_model,
+    predict,
+    save_model,
+    train_model,
+)
 from src.pipeline import build_features
-from src.split import temporal_split
-from src.torch_data import InteractionData
-from src.train import apply_id_dropout, build_model, evaluate_split, predict, train_model
 from tests.synthetic import make_interactions, make_product_info, small_cfg
 
 

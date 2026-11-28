@@ -1,7 +1,7 @@
 -- The global temporal split, as one row: everything strictly before val_start is
 -- train, [val_start, test_start) is val, the rest is test. Cut-offs snap to a
 -- timestamp (never inside one), so same-day reviews always share a split.
--- Mirrors temporal_split() in src/split.py.
+-- Mirrors temporal_split() in src/data.py.
 --
 -- train_mean_rating is the global mean of TRAIN ratings only: the prior that
 -- shrinks sparse item means toward the train mean.

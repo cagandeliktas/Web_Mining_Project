@@ -19,9 +19,9 @@ import numpy as np
 import pandas as pd
 import torch
 
-from src.features.item import build_item_static
-from src.models.two_tower import TwoTower, load_model, save_model
-from src.ranking import catalog_embeddings
+from src.evaluation import catalog_embeddings
+from src.features import build_item_static
+from src.model import TwoTower, load_model, save_model
 
 META_COLUMNS = ["product_name", "brand_name", "price_usd", "primary_category"]
 

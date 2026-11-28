@@ -8,7 +8,7 @@
 --
 -- Technique: aggregate per (key, timestamp), then take a running sum over the
 -- PRECEDING timestamps only (frame ends at "1 preceding"), then join back.
--- This matches asof_prior_sums() in src/features/asof.py.
+-- This matches asof_prior_sums() in src/features.py.
 --
 -- Text embeddings are computed in Python (TF-IDF + SVD); everything numeric that
 -- the user/item towers consume is available here.

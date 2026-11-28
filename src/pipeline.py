@@ -19,16 +19,20 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from src.features.item import (
+from src.features import (
+    DEMOGRAPHIC_COLUMNS,
     STATIC_BINARY,
     STATIC_CATEGORICAL,
+    IdVocab,
+    TabularTransformer,
     build_item_asof,
     build_item_static,
+    build_user_asof,
+    embed_texts,
+    fit_text_model,
     join_item_static,
+    text_columns,
 )
-from src.features.text import embed_texts, fit_text_model
-from src.features.user import DEMOGRAPHIC_COLUMNS, build_user_asof, text_columns
-from src.transforms import IdVocab, TabularTransformer
 
 META_COLUMNS = ["author_id", "product_id", "submission_time"]
 
@@ -160,8 +164,7 @@ def load_or_build_features(cfg, refresh: bool = False, refresh_data: bool = Fals
     """
     import pandas as pd
 
-    from src.data import load_interactions
-    from src.split import assert_no_leakage, temporal_split
+    from src.data import load_interactions, assert_no_leakage, temporal_split
 
     cache = Path(cfg.data.cache_dir) / "features"
     if (cache / "arrays.npz").exists() and not refresh:

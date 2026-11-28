@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 from scipy import sparse
 
-from src.features.asof import asof_prior_sums
+from src.features import asof_prior_sums
 
 LO, HI = 1.0, 5.0
 

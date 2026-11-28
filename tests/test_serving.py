@@ -7,14 +7,14 @@ import pytest
 import torch
 from fastapi.testclient import TestClient
 
+from src.data import temporal_split
+from src.evaluation import CatalogSnapshots, item_frame_at
+from src.features import build_item_static
+from src.model import train_model
 from src.pipeline import build_features
-from src.ranking import CatalogSnapshots, item_frame_at
-from src.features.item import build_item_static
 from src.serving.api import create_app
 from src.serving.bundle import ServingBundle, build_bundle
 from src.serving.recommender import Recommender, request_user_features
-from src.split import temporal_split
-from src.train import train_model
 from tests.synthetic import make_interactions, make_product_info, small_cfg
 
 DEMO = ["skin_tone", "skin_type", "eye_color", "hair_color"]

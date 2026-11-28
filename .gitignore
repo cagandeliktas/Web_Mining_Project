@@ -13,4 +13,5 @@ dbt_project/logs/
 data_cache/
 runs/
 .ipynb_checkpoints/
-NeuralNetworkApproach/kt_tuner_v2/
+NeuralNetworkApproach/
+.idea/

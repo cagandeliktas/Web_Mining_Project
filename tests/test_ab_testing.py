@@ -4,7 +4,7 @@ uncertainty.
 import numpy as np
 import pytest
 
-from src.ab_testing import cluster_bootstrap, compare_methods, holm_adjust, row_level_tests
+from src.evaluation import cluster_bootstrap, compare_methods, holm_adjust, row_level_tests
 
 
 def _data(n_users=300, per_user=4, seed=0, noise_b=0.8, noise_a=1.0):

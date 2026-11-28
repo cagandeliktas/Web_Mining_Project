@@ -4,7 +4,7 @@ import math
 import numpy as np
 import pytest
 
-from src.preprocessing import normalize_size
+from src.data import normalize_size
 
 
 @pytest.mark.parametrize(

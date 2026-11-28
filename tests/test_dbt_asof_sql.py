@@ -2,8 +2,8 @@
 
 dbt itself only executes inside Snowflake, so this is the local proof that
 int_interactions / split_cutoffs / fct_interactions_asof compute the same
-interactions, split and as-of aggregates as src/data.py, src/split.py and
-src/features/. The models use only portable SQL (window functions, QUALIFY);
+interactions, split and as-of aggregates as src/data.py and
+src/features.py. The models use only portable SQL (window functions, QUALIFY);
 the test renders the two Jinja constructs they use ({{ ref() }}, {{ var() }}).
 """
 
@@ -15,9 +15,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data import clean_reviews
-from src.features.asof import asof_prior_sums
-from src.split import temporal_split
+from src.data import clean_reviews, temporal_split
+from src.features import asof_prior_sums
 from tests.synthetic import make_interactions
 
 DBT = Path(__file__).resolve().parent.parent / "dbt_project"

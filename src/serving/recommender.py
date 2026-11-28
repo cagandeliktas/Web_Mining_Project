@@ -15,8 +15,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from src.features.text import embed_texts
-from src.features.user import DEMOGRAPHIC_COLUMNS, build_user_asof
+from src.features import DEMOGRAPHIC_COLUMNS, build_user_asof, embed_texts
 from src.serving.bundle import ServingBundle
 
 RATING_MIN, RATING_MAX = 1.0, 5.0

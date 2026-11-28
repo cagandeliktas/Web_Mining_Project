@@ -18,10 +18,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.ab_testing import compare_methods, holm_adjust
-from src.benchmark import rating_predictions
 from src.config import DEFAULT_CONFIG_PATH, load_config
-from src.models.two_tower import load_model
+from src.evaluation import compare_methods, holm_adjust, rating_predictions
+from src.model import load_model
 from src.pipeline import load_or_build_features
 
 CHALLENGER = "two-tower (PyTorch)"

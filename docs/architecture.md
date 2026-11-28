@@ -17,10 +17,10 @@ check honestly whether a neural network does that better than simple averages.
 
 ```mermaid
 flowchart TD
-    A["Raw CSVs<br/>sephora_datasets/"] --> B["Clean + split by date<br/>data.py, split.py"]
-    B --> C["Build features (past data only)<br/>features/, transforms.py, pipeline.py"]
-    C --> D["Train two-tower network<br/>models/, torch_data.py, train.py"]
-    D --> E["Compare with baselines<br/>baselines, benchmark, ranking, ab_testing"]
+    A["Raw CSVs<br/>sephora_datasets/"] --> B["Clean + split by date<br/>data.py"]
+    B --> C["Build features (past data only)<br/>features.py, pipeline.py"]
+    C --> D["Train two-tower network<br/>model.py"]
+    D --> E["Compare with baselines<br/>baselines.py, evaluation.py"]
     D --> F["Export bundle<br/>scripts/export_serving_bundle.py"]
     F --> G["Web API<br/>serving/ (FastAPI)"]
     C --> E
@@ -57,53 +57,22 @@ Files written along the way (all git-ignored except `results/` and `artifacts/se
 
 ## `src/` file by file
 
-### 1. Data
-| File | In plain words |
-|---|---|
-| `data.py` | Loads the raw CSVs and cleans them: drops broken user ids, removes duplicate scrapes, keeps each user's latest review per product. |
-| `split.py` | Cuts the reviews by date into train / validation / test and checks nothing from the future leaks into the past. |
-| `preprocessing.py` | Turns messy size text ("1.7 oz / 50 mL") into millilitres. |
+One file per pipeline step. Each merged file opens with a numbered table of contents, and its
+sections are separated by `# ===` banners, so you can jump straight to the part you need.
 
-### 2. Features
-| File | In plain words |
-|---|---|
-| `features/asof.py` | **The anti-leak helper.** For each review, sums what the same user/product did *earlier* only. |
-| `features/user.py` | User numbers: past review count, average rating, recommend rate, text-taste vector, skin/eye/hair profile. |
-| `features/item.py` | Product numbers: price, size, brand size, flags, plus past review count and average rating. |
-| `features/text.py` | Turns review text into short number vectors (TF-IDF, then SVD). |
-| `transforms.py` | Preprocessing learned on train only: scale, fill gaps, one-hot encode, map ids to integers. |
-| `pipeline.py` | Glue: runs everything in the safe order and bundles the result as a `FeatureSet`. |
-
-### 3. Model
-| File | In plain words |
-|---|---|
-| `models/two_tower.py` | The network: one tower for users, one for products; rating = average + user offset + product offset + how well the two vectors match. |
-| `torch_data.py` | Holds a split as tensors and serves it in batches. |
-| `train.py` | Training loop with early stopping on validation error. |
-
-### 4. Evaluation
-| File | In plain words |
-|---|---|
-| `baselines.py` | The simple methods to beat (overall / product / user average, bias model, as-of, item-kNN). |
-| `evaluate.py` | RMSE and MAE, overall and by how much history the user had. |
-| `ranking.py` | "Which product next?" test over the whole catalogue (HR@k, NDCG@k, MRR). |
-| `benchmark.py` | Runs every method on val/test and collects the tables. |
-| `ab_testing.py` | Is the difference real? Resamples whole users (bootstrap) to get honest uncertainty. |
-
-### 5. Serving
-| File | In plain words |
-|---|---|
-| `serving/bundle.py` | The package the API loads: model + preprocessing + precomputed catalogue snapshot. |
-| `serving/recommender.py` | Turns one user's reviews into a score for every product (same feature code as training). |
-| `serving/schemas.py` | The exact shape of API requests and responses. |
-| `serving/api.py` | The FastAPI app: `/health`, `/recommendations`, `/predict`. |
-
-### 6. Support
-| File | In plain words |
-|---|---|
-| `config.py` | Reads `configs/default.yaml`. |
-| `seed.py` | Makes runs repeatable; picks CPU or GPU. |
-| `similarity.py` | Finds look-alike products from their learned vectors. |
+| File | Step | Sections (in order) |
+|---|---|---|
+| `config.py` | settings | Reads `configs/default.yaml`. |
+| `data.py` | 1. Data | **Cleaning**: loads the raw CSVs, drops broken user ids, removes duplicate scrapes, keeps each user's latest review per product. **Temporal split**: cuts the reviews by date into train / validation / test and checks nothing from the future leaks into the past. **Size parsing**: turns messy size text ("1.7 oz / 50 mL") into millilitres. |
+| `features.py` | 2. Features | **As-of aggregation** (*the anti-leak helper*): for each review, sums what the same user/product did *earlier* only. **Text embeddings**: TF-IDF, then SVD. **User features**: past review count, average rating, recommend rate, text-taste vector, skin/eye/hair profile. **Item features**: price, size, brand size, flags, plus past review count and average rating. **Transforms**: learned on train only (scale, fill gaps, one-hot encode, map ids to integers). |
+| `pipeline.py` | 2. Features | Glue: runs everything above in the safe order and bundles the result as a `FeatureSet` (cached in `data_cache/features/`). |
+| `model.py` | 3. Model | **Seeding / device**. **Architecture** (`TwoTower`): one tower for users, one for products; rating = average + user offset + product offset + how well the two vectors match. **Dataset**: holds a split as tensors and serves it in batches. **Training loop** (`train_model`) with early stopping on validation error, and **`predict`**, which scores any split (this is where val/test predictions come from). |
+| `baselines.py` | 4. Evaluation | The simple methods to beat (overall / product / user average, bias model, as-of, item-kNN). |
+| `evaluation.py` | 4. Evaluation | **Rating metrics**: RMSE and MAE, overall and by how much history the user had. **Ranking**: the "which product next?" test over the whole catalogue (HR@k, NDCG@k, MRR). **Benchmark** (`run_benchmark`): runs every method on val/test and collects the tables. **Paired tests**: is the difference real? Resamples whole users (bootstrap). **Nearest products**: look-alike products from their learned vectors. |
+| `serving/bundle.py` | 5. Serving | The package the API loads: model + preprocessing + precomputed catalogue snapshot. |
+| `serving/recommender.py` | 5. Serving | Turns one user's reviews into a score for every product (same feature code as training). |
+| `serving/schemas.py` | 5. Serving | The exact shape of API requests and responses. |
+| `serving/api.py` | 5. Serving | The FastAPI app: `/health`, `/recommendations`, `/predict`. |
 
 ## `scripts/`
 

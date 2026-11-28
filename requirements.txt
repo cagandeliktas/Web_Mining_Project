@@ -1,5 +1,29 @@
-# Core runtime dependencies shared by every requirements-*.txt file.
+# Everything needed to run the pipeline, the notebook, the API and the tests.
+# CPU-only torch (what CI uses):
+#   pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+
+# Data + features
 numpy
 pandas
 scikit-learn
 scipy
+pyyaml
+pyarrow
+tabulate
+
+# Model
+torch>=2.2
+
+# Serving (FastAPI). httpx is what FastAPI's TestClient uses.
+fastapi
+uvicorn[standard]
+httpx
+
+# Notebook
+matplotlib
+jupyterlab
+nbclient
+
+# Tests. duckdb runs the dbt models' SQL locally (tests/test_dbt_asof_sql.py).
+pytest
+duckdb

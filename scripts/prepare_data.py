@@ -12,8 +12,7 @@ import argparse
 import pandas as pd
 
 from src.config import DEFAULT_CONFIG_PATH, load_config
-from src.data import load_interactions
-from src.split import assert_no_leakage, split_report, temporal_split
+from src.data import assert_no_leakage, load_interactions, split_report, temporal_split
 
 
 def main() -> None:

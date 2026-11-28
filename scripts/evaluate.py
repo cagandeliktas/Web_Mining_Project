@@ -11,9 +11,9 @@ import argparse
 
 import pandas as pd
 
-from src.benchmark import run_benchmark, write_results
 from src.config import DEFAULT_CONFIG_PATH, load_config
-from src.models.two_tower import load_model
+from src.evaluation import run_benchmark, write_results
+from src.model import load_model
 from src.pipeline import load_or_build_features
 
 

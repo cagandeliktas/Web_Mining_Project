@@ -3,8 +3,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data import INTERACTION_COLUMNS, clean_reviews
-from src.split import assert_no_leakage, split_report, temporal_split
+from src.data import INTERACTION_COLUMNS, assert_no_leakage, clean_reviews, split_report, temporal_split
 
 
 def _raw(rows: list[dict]) -> pd.DataFrame:

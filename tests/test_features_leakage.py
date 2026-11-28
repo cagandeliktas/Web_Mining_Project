@@ -4,12 +4,16 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.features.asof import asof_prior_sums
-from src.features.item import build_item_asof
-from src.features.user import build_user_asof, text_columns
+from src.data import temporal_split
+from src.features import (
+    IdVocab,
+    TabularTransformer,
+    asof_prior_sums,
+    build_item_asof,
+    build_user_asof,
+    text_columns,
+)
 from src.pipeline import FeatureSet, build_features
-from src.split import temporal_split
-from src.transforms import IdVocab, TabularTransformer
 from tests.synthetic import make_interactions, make_product_info, small_cfg
 
 

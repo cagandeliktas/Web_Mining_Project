@@ -16,10 +16,8 @@ import time
 from pathlib import Path
 
 from src.config import DEFAULT_CONFIG_PATH, load_config
-from src.models.two_tower import save_model
+from src.model import resolve_device, save_model, train_model
 from src.pipeline import load_or_build_features
-from src.seed import resolve_device
-from src.train import train_model
 
 
 def main() -> None:
